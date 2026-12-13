@@ -5,12 +5,14 @@ import com.luciad.imageio.webp.WebPImageReaderSpi;
 import com.luciad.imageio.webp.WebPImageWriterSpi;
 import com.luciad.imageio.webp.WebPWriteParam;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 import net.dialingspoon.respawnrecap.mixin.MinecraftServerAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.multiplayer.ServerData;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ExternalTextureProvider;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.util.Util;
 import org.slf4j.Logger;
 
@@ -47,7 +49,7 @@ public final class ReplayRecorder {
     private static String loadedArchiveKey;
     private static int playbackFrameCount;
     private static long nextSnapshotId;
-    private static DynamicTexture displayTexture;
+    private static TextureResources displayTexture;
     private static NativeImage displayPixels;
     private static NativeImage displayedFrame;
 
@@ -332,11 +334,11 @@ public final class ReplayRecorder {
         if (displayPixels == null || displayPixels.getWidth() != frame.getWidth() || displayPixels.getHeight() != frame.getHeight()) {
             releaseDisplayTexture(minecraft);
             displayPixels = new NativeImage(frame.format(), frame.getWidth(), frame.getHeight(), false);
-            displayTexture = new DynamicTexture(() -> "Respawn Recap replay frame", displayPixels);
-            minecraft.getTextureManager().register(RecapRenderTypes.REPLAY_TEXTURE, displayTexture);
+            displayTexture = TextureResources.from2dImage(() -> "Respawn Recap replay frame", displayPixels);
+            minecraft.getTextureManager().registerProvider(RecapRenderTypes.REPLAY_TEXTURE, new ExternalTextureProvider(displayTexture));
         }
         displayPixels.copyFrom(frame);
-        displayTexture.upload();
+        displayPixels.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), displayTexture.texture());
         displayedFrame = frame;
         return true;
     }
@@ -457,6 +459,8 @@ public final class ReplayRecorder {
     private static void releaseDisplayTexture(Minecraft minecraft) {
         if (displayTexture != null) {
             minecraft.getTextureManager().release(RecapRenderTypes.REPLAY_TEXTURE);
+            displayTexture.close();
+            displayPixels.close();
         }
         displayTexture = null;
         displayPixels = null;

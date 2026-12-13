@@ -1,5 +1,6 @@
 package net.dialingspoon.respawnrecap.client;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.*;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import net.dialingspoon.respawnrecap.RespawnRecap;
@@ -31,17 +32,15 @@ final class RecapRenderTypes {
     static final RenderType REPLAY = texturedType("replay_screen", REPLAY_TEXTURE, null, DepthStencilState.DEFAULT);
     static final RenderType STREAMS = texturedType("memory_stream", STREAM_TEXTURE, STREAM_REVEAL, OVERLAY_DEPTH);
     static final RenderType OCCLUDER = untexturedType("mask_occluder", OVERLAY_DEPTH);
-    static final RenderPipeline BLINK_GRADIENT = RenderPipelinesAccessor.respawnrecap$register(
-            RenderPipeline.builder()
-                    .withLocation(RespawnRecap.id("pipeline/blink_gradient"))
-                    .withVertexShader(RespawnRecap.id("core/blink_gradient"))
-                    .withFragmentShader(RespawnRecap.id("core/blink_gradient"))
-                    .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-                    .withCull(false)
-                    .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
-                    .withPrimitiveTopology(PrimitiveTopology.QUADS)
-                    .build()
-    );
+    static final RenderPipeline BLINK_GRADIENT = RenderPipeline.builder()
+            .withLocation(RespawnRecap.id("pipeline/blink_gradient"))
+            .withVertexShader(RespawnRecap.id("core/blink_gradient"))
+            .withFragmentShader(RespawnRecap.id("core/blink_gradient"))
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+            .withCull(false)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+            .withPrimitiveTopology(PrimitiveTopology.QUADS)
+            .build();
 
     private RecapRenderTypes() {
     }
@@ -53,7 +52,7 @@ final class RecapRenderTypes {
             DepthStencilState depth
     ) {
         RenderPipeline pipeline = pipeline(name, "recap_surface", true, depth);
-        RenderSetup.RenderSetupBuilder setup = RenderSetup.builder(pipeline).withTexture("Sampler0", texture).sortOnUpload();
+        RenderSetup.RenderSetupBuilder setup = RenderSetup.nonOitBuilder(pipeline).withTexture("Sampler0", texture).sortOnUpload();
         if (transform != null) {
             setup.setTextureTransform(transform);
         }
@@ -61,7 +60,7 @@ final class RecapRenderTypes {
     }
 
     private static RenderType untexturedType(String name, DepthStencilState depth) {
-        return createType(name, RenderSetup.builder(pipeline(name, name, false, depth)).createRenderSetup());
+        return createType(name, RenderSetup.nonOitBuilder(pipeline(name, name, false, depth)).createRenderSetup());
     }
 
     private static RenderPipeline pipeline(String name, String vertexShader, boolean textured, DepthStencilState depth) {
@@ -77,7 +76,7 @@ final class RecapRenderTypes {
         if (textured) {
             builder.withBindGroupLayout(BindGroupLayouts.SAMPLER0);
         }
-        return RenderPipelinesAccessor.respawnrecap$register(builder.build());
+        return builder.build();
     }
 
     private static RenderType createType(String name, RenderSetup setup) {

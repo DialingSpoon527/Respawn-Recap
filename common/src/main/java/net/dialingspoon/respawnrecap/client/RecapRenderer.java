@@ -7,10 +7,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.Projection;
-import net.minecraft.client.renderer.ProjectionMatrixBuffer;
-import net.minecraft.client.renderer.StagedVertexBuffer;
-import net.minecraft.client.renderer.SubmitNodeStorage;
+import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import org.joml.Matrix4fStack;
 import org.joml.Vector4f;
@@ -80,8 +77,28 @@ public final class RecapRenderer implements AutoCloseable {
             return;
         }
         var encoder = RenderSystem.getDevice().createCommandEncoder();
-        encoder.clearColorAndDepthTextures(color, BLACK, depth, 0.0D, 0, 0, width, barHeight, 0);
-        encoder.clearColorAndDepthTextures(color, BLACK, depth, 0.0D, 0, height - barHeight, width, barHeight, 0);
+
+        try (var pass = encoder.createRenderPass(
+                () -> "Respawn Recap top eyelid",
+                RenderPassLayouts.COLOR_DEPTH,
+                target.getColorTextureView(),
+                Optional.of(BLACK),
+                target.getDepthTextureView(),
+                OptionalDouble.of(0.0D),
+                new RenderPass.RenderArea(0, 0, width, barHeight)
+        )){}
+
+        try (var pass = encoder.createRenderPass(
+                () -> "Respawn Recap bottom eyelid",
+                RenderPassLayouts.COLOR_DEPTH,
+                target.getColorTextureView(),
+                Optional.of(BLACK),
+                target.getDepthTextureView(),
+                OptionalDouble.of(0.0D),
+                new RenderPass.RenderArea(
+                        0, height - barHeight, width, barHeight
+                )
+        )){}
 
         int openHeight = height - barHeight * 2;
         int featherHeight = Math.min(openHeight / 2, Math.max(1, Math.round(height * BLINK_FEATHER_FRACTION)));
@@ -99,10 +116,11 @@ public final class RecapRenderer implements AutoCloseable {
         if (executeInfo != null) {
             try (var renderPass = encoder.createRenderPass(
                     () -> "Respawn Recap blink feather",
+                    RenderPassLayouts.COLOR_ONLY,
                     target.getColorTextureView(),
                     Optional.empty()
             )) {
-                renderPass.setPipeline(RenderSystem.getCompiledPipeline(RecapRenderTypes.BLINK_GRADIENT));
+                renderPass.setPipeline(RenderSystem.getCompiledPipeline(RecapRenderTypes.BLINK_GRADIENT, renderPass.activeSubpass()));
                 renderPass.setVertexBuffer(0, executeInfo.vertexBuffer().slice());
                 renderPass.setIndexBuffer(executeInfo.indexBuffer(), executeInfo.indexType());
                 renderPass.drawIndexed(executeInfo.indexCount(), 1, executeInfo.firstIndex(), executeInfo.baseVertex(), 0);
@@ -133,6 +151,7 @@ public final class RecapRenderer implements AutoCloseable {
 
                 RenderPass renderPass = encoder.createRenderPass(
                         () -> "Respawn Recap features",
+                        RenderPassLayouts.COLOR_DEPTH,
                         target.getColorTextureView(),
                         Optional.empty(),
                         target.getDepthTextureView(),

@@ -72,3 +72,11 @@ shadowJar {
         rename { "${it}_${rootProject.archives_name}"}
     }
 }
+
+loom {
+    runs {
+        client {
+            vmArg "-Dneoforge.warnings.logofile.hide=true"
+        }
+    }
+}
