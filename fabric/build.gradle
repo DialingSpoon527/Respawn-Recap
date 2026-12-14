@@ -7,66 +7,25 @@ architectury {
     fabric()
 }
 
+apply from: rootProject.file('gradle/platform.gradle')
+configurations.developmentFabric.extendsFrom configurations.common
+
 repositories {
-    maven { url = "https://maven.terraformersmc.com/" }
-}
-
-configurations {
-    common {
-        canBeResolved = true
-        canBeConsumed = false
-    }
-    compileClasspath.extendsFrom common
-    runtimeClasspath.extendsFrom common
-    developmentFabric.extendsFrom common
-
-    shadowBundle {
-        canBeResolved = true
-        canBeConsumed = false
-    }
-    apiElements {
-        outgoing.artifacts.clear()
-        outgoing.artifact(shadowJar)
-    }
-    runtimeElements {
-        outgoing.artifacts.clear()
-        outgoing.artifact(shadowJar)
+    maven {
+        name = 'TerraformersMC'
+        url = 'https://maven.terraformersmc.com/'
     }
 }
 
 dependencies {
-    implementation "net.fabricmc:fabric-language-kotlin:$rootProject.fabric_kotlin_version"
-    implementation "net.fabricmc:fabric-loader:$rootProject.fabric_loader_version"
-    implementation "net.fabricmc.fabric-api:fabric-api:$rootProject.fabric_api_version"
-    compileOnly "com.terraformersmc:modmenu:$rootProject.modmenu_version"
+    implementation("net.fabricmc:fabric-loader:${rootProject.fabric_loader_version}")
+    implementation("net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}")
 
-    common(project(path: ':common')) { transitive false }
-    shadowBundle project(path: ':common', configuration: 'transformProductionFabric')
-    implementation("com.github.usefulness:webp-imageio:$rootProject.webp_version") { transitive = false }
-    shadowBundle("com.github.usefulness:webp-imageio:$rootProject.webp_version") { transitive = false }
-}
+    common(project(path: ':common')) { transitive = false }
+    shadowBundle(project(path: ':common', configuration: 'transformProductionFabric'))
 
-processResources {
-    inputs.property 'version', project.version
-    inputs.property 'fabric_kotlin_version', rootProject.fabric_kotlin_version
-
-    filesMatching('fabric.mod.json') {
-        expand version: project.version, fabric_kotlin_version: rootProject.fabric_kotlin_version
-    }
-}
-
-jar {
-    archiveClassifier = "raw"
-}
-
-shadowJar {
-    dependsOn(jar)
-    mainSpec.sourcePaths.clear()
-    from(jar)
-    configurations = [project.configurations.shadowBundle]
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    archiveClassifier = null
-    from(rootDir.toPath().toString() + "/LICENSE") {
-        rename { "${it}_${rootProject.archives_name}"}
-    }
+    implementation("net.fabricmc:fabric-language-kotlin:${rootProject.fabric_kotlin_version}")
+    implementation("com.terraformersmc:modmenu:${rootProject.modmenu_version}")
+    implementation("com.github.usefulness:webp-imageio:${rootProject.webp_version}") { transitive = false }
+    shadowBundle("com.github.usefulness:webp-imageio:${rootProject.webp_version}") { transitive = false }
 }
