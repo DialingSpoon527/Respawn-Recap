@@ -1,39 +1,39 @@
 modLoader = "javafml"
 loaderVersion = "[1,)"
 license = "MIT"
-issueTrackerURL = "https://github.com/DialingSpoon527/Respawn-Recap/issues"
+issueTrackerURL = "https://github.com/DialingSpoon527/${git}/issues"
 
 [[mods]]
-modId = "respawnrecap"
-version = "${version}"
-displayName = "Respawn Recap"
-displayURL = "https://github.com/DialingSpoon527/Respawn-Recap"
-logoFile = "icon.png"
-authors = "DialingSpoon"
-description = '''
-outer wilds inspired respawn animation
-'''
+modId = "${mod_id}"
+version = "${mod_version}"
+displayName = "${mod_name}"
+displayURL = "https://github.com/DialingSpoon527/${git}"
+logoFile = "assets/${mod_id}/icon.png"
+authors = "DialingSpoon527"
+description = """
+${mod_description}
+"""
 
-[[dependencies.respawnrecap]]
+[[mixins]]
+config = "${mod_code_id}.mixins.json"
+
+[[dependencies.${mod_id}]]
 modId = "kotlinforforge"
 type = "required"
 versionRange = "[${kotlin_for_forge_version},7)"
 ordering = "NONE"
 side = "CLIENT"
 
-[[dependencies.respawnrecap]]
+[[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"
-versionRange = "(26.1, 26.3)"
+versionRange = "(${minecraft_after}, ${minecraft_before})"
 ordering = "NONE"
 side = "CLIENT"
 
-[[dependencies.respawnrecap]]
+[[dependencies.${mod_id}]]
 modId = "minecraft"
 type = "required"
-versionRange = "(26.1, 26.3)"
+versionRange = "(${minecraft_after}, ${minecraft_before})"
 ordering = "NONE"
 side = "CLIENT"
-
-[[mixins]]
-config = "respawnrecap.mixins.json"
