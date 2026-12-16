@@ -1,31 +1,31 @@
 {
   "schemaVersion": 1,
-  "id": "respawnrecap",
-  "version": "${version}",
-  "name": "Respawn Recap",
-  "description": "outer wilds inspired respawn animation",
-  "icon": "icon.png",
+  "id": "${mod_id}",
+  "version": "${mod_version}",
+  "name": "${mod_name}",
+  "description": "${mod_description}",
   "authors": [
-    "DialingSpoon"
+    "DialingSpoon527"
   ],
   "contact": {
-    "sources": "https://github.com/DialingSpoon527/Respawn-Recap",
-    "issues": "https://github.com/DialingSpoon527/Respawn-Recap/issues"
+    "sources": "https://github.com/DialingSpoon527/${git}",
+    "issues": "https://github.com/DialingSpoon527/${git}/issues"
   },
   "license": "MIT",
-  "environment": "client",
-  "mixins": [
-    "respawnrecap.mixins.json"
-  ],
+  "icon": "assets/${mod_id}/icon.png",
+  "environment": "${fabric_environment}",
   "entrypoints": {
     "modmenu": [
-      "net.dialingspoon.respawnrecap.client.RespawnRecapModMenu"
+      "${mod_package}.client.${mod_class}ModMenu"
     ]
   },
+  "mixins": [
+    "${mod_code_id}.mixins.json"
+  ],
   "depends": {
-    "fabricloader": ">=0.16.9",
-    "minecraft": ">1.21.8 <1.21.11",
-    "java": ">=21",
+    "fabricloader": "*",
+    "minecraft": "${fabric_minecraft_version_range}",
+    "java": ">=${java_version}",
     "fabric-api": "*",
     "fabric-language-kotlin": ">=${fabric_kotlin_version}"
   }
