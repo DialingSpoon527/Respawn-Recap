@@ -15,16 +15,18 @@ final class RecapTimeline {
     );
 
     private static final long END_HOLD_MILLIS = 1000L;
+    private static final int FULL_LENGTH_FRAME_COUNT = 300;
     private static final long INITIAL_FRAME_MILLIS = 600L;
     private static final long MIN_FRAME_MILLIS = 60L;
     private static final float FRAME_LENGTH_MULTIPLIER = 0.9F;
-    private static final long[] FRAME_END_MILLIS = createFrameSchedule();
+    private static long[] frameEndMillis = new long[0];
     private static long startMillis;
 
     private RecapTimeline() {
     }
 
     static void start() {
+        frameEndMillis = createFrameSchedule(ReplayRecorder.snapshotCount());
         startMillis = Util.getMillis();
     }
 
@@ -53,23 +55,21 @@ final class RecapTimeline {
     }
 
     static long playbackEndMillis() {
-        int snapshotCount = ReplayRecorder.snapshotCount();
-        if (snapshotCount <= 0) {
-            return PLAYBACK_START_MILLIS;
-        }
-        return PLAYBACK_START_MILLIS + FRAME_END_MILLIS[Math.min(snapshotCount, FRAME_END_MILLIS.length) - 1];
+        long[] schedule = frameSchedule(ReplayRecorder.snapshotCount());
+        return schedule.length == 0 ? PLAYBACK_START_MILLIS : PLAYBACK_START_MILLIS + schedule[schedule.length - 1];
     }
 
     static int snapshotIndexForElapsed(int snapshotCount) {
         if (snapshotCount <= 0) {
             return -1;
         }
+        long[] schedule = frameSchedule(snapshotCount);
         long playbackElapsed = Math.max(0L, elapsedMillis() - PLAYBACK_START_MILLIS);
         int low = 0;
-        int high = Math.min(snapshotCount, FRAME_END_MILLIS.length) - 1;
+        int high = schedule.length - 1;
         while (low < high) {
             int middle = low + high >>> 1;
-            if (playbackElapsed < FRAME_END_MILLIS[middle]) {
+            if (playbackElapsed < schedule[middle]) {
                 high = middle;
             } else {
                 low = middle + 1;
@@ -78,15 +78,33 @@ final class RecapTimeline {
         return Math.max(0, snapshotCount - 1 - low);
     }
 
-    private static long[] createFrameSchedule() {
-        long[] schedule = new long[ReplayRecorder.MAX_SNAPSHOTS];
+    private static long[] frameSchedule(int snapshotCount) {
+        if (frameEndMillis.length != snapshotCount) {
+            frameEndMillis = createFrameSchedule(snapshotCount);
+        }
+        return frameEndMillis;
+    }
+
+    private static long[] createFrameSchedule(int snapshotCount) {
+        long[] schedule = new long[Math.min(snapshotCount, FULL_LENGTH_FRAME_COUNT)];
         float total = 0.0F;
         for (int frame = 0; frame < schedule.length; frame++) {
             float frameMillis = Math.max(INITIAL_FRAME_MILLIS * (float) Math.pow(FRAME_LENGTH_MULTIPLIER, frame), MIN_FRAME_MILLIS);
             total += frameMillis;
             schedule[frame] = Math.round(total);
         }
-        return schedule;
+        if (snapshotCount == schedule.length) {
+            return schedule;
+        }
+
+        long[] compressedSchedule = new long[snapshotCount];
+        for (int frame = 0; frame < compressedSchedule.length; frame++) {
+            double position = (frame + 1.0) * schedule.length / snapshotCount;
+            int endIndex = (int) Math.ceil(position) - 1;
+            long start = endIndex == 0 ? 0L : schedule[endIndex - 1];
+            compressedSchedule[frame] = start + Math.round((schedule[endIndex] - start) * (position - endIndex));
+        }
+        return compressedSchedule;
     }
 
     static float fraction(long start, long end) {
