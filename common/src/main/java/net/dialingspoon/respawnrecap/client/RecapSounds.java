@@ -11,15 +11,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 
-import java.io.IOException;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Properties;
-
 final class RecapSounds {
-    private static final String AUDIO_CONFIG_KEY = "minecrafty_audio";
     private static final float VOLUME = 0.5F;
     private static final long MAIN_START_MILLIS = RecapTimeline.MASK_CROSSING_MILLIS - 6600L;
     private static final long END_CUE_EARLIEST_MILLIS = MAIN_START_MILLIS + 6145L;
@@ -82,30 +74,12 @@ final class RecapSounds {
     }
 
     static boolean isMinecraftyAudioEnabled(Minecraft minecraft) {
-        Path config = minecraft.gameDirectory.toPath().resolve("config").resolve("respawnrecap.properties");
-        Properties properties = new Properties();
-        try {
-            Files.createDirectories(config.getParent());
-            if (Files.notExists(config)) {
-                Files.writeString(config, AUDIO_CONFIG_KEY + "=false\n", StandardCharsets.UTF_8);
-                return false;
-            }
-            try (Reader reader = Files.newBufferedReader(config, StandardCharsets.UTF_8)) {
-                properties.load(reader);
-            }
-        } catch (IOException ignored) {
-            return false;
-        }
-        return Boolean.parseBoolean(properties.getProperty(AUDIO_CONFIG_KEY, "false"));
+        return RecapConfig.isMinecraftyAudioEnabled(minecraft);
     }
 
     static void setMinecraftyAudio(Minecraft minecraft, boolean enabled) {
-        Path config = minecraft.gameDirectory.toPath().resolve("config").resolve("respawnrecap.properties");
-        try {
-            Files.createDirectories(config.getParent());
-            Files.writeString(config, AUDIO_CONFIG_KEY + "=" + enabled + "\n", StandardCharsets.UTF_8);
+        if (RecapConfig.setMinecraftyAudio(minecraft, enabled)) {
             minecraftyAudio = enabled;
-        } catch (IOException ignored) {
         }
     }
 
