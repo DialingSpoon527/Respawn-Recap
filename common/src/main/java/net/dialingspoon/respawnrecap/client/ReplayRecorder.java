@@ -37,7 +37,6 @@ public final class ReplayRecorder {
     private static final int SNAPSHOT_HEIGHT = 270;
     private static final String SNAPSHOT_PREFIX = "snapshot_";
     private static final String SNAPSHOT_SUFFIX = ".webp";
-    static final int MAX_SNAPSHOTS = 300;
     private static final Object ARCHIVE_LOCK = new Object();
     private static final List<SnapshotFile> ACTIVE_SNAPSHOTS = new ArrayList<>();
     private static final List<NativeImage> PLAYBACK_FRAMES = new ArrayList<>();
@@ -48,6 +47,7 @@ public final class ReplayRecorder {
     private static volatile long archiveGeneration;
     private static String loadedArchiveKey;
     private static int playbackFrameCount;
+    private static int maxScreenshotCount;
     private static long nextSnapshotId;
     private static TextureResources displayTexture;
     private static NativeImage displayPixels;
@@ -245,6 +245,7 @@ public final class ReplayRecorder {
         ticksUntilCapture = 1;
         Path directory = currentReplayDirectory(minecraft);
         synchronized (ARCHIVE_LOCK) {
+            maxScreenshotCount = RecapConfig.maxScreenshotCount(minecraft);
             ACTIVE_SNAPSHOTS.clear();
             if (Files.isDirectory(directory)) {
                 try (Stream<Path> files = Files.list(directory)) {
@@ -275,8 +276,9 @@ public final class ReplayRecorder {
                 }
                 try {
                     BufferedImage buffered = readWebP(path);
-                    NativeImage image = toNativeImage(buffered);
-                    loadedFrames.add(flippedCopy(image));
+                    try (NativeImage image = toNativeImage(buffered)) {
+                        loadedFrames.add(flippedCopy(image));
+                    }
                 } catch (IOException exception) {
                     LOGGER.warn("Failed to load replay snapshot {}", path, exception);
                 }
@@ -357,8 +359,10 @@ public final class ReplayRecorder {
     }
 
     private static void trimArchive() throws IOException {
-        while (ACTIVE_SNAPSHOTS.size() > MAX_SNAPSHOTS) {
-            Files.deleteIfExists(ACTIVE_SNAPSHOTS.remove(snapshotRemovalIndex(ACTIVE_SNAPSHOTS)).path());
+        while (ACTIVE_SNAPSHOTS.size() > maxScreenshotCount) {
+            int index = maxScreenshotCount == 1 ? 0 : snapshotRemovalIndex(ACTIVE_SNAPSHOTS);
+            Files.deleteIfExists(ACTIVE_SNAPSHOTS.get(index).path());
+            ACTIVE_SNAPSHOTS.remove(index);
         }
     }
 

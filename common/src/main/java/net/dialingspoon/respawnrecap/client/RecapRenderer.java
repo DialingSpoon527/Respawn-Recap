@@ -69,7 +69,6 @@ public final class RecapRenderer implements AutoCloseable {
         }
         var target = minecraft.gameRenderer.mainRenderTarget();
         var color = target.getColorTexture();
-        var depth = target.getDepthTexture();
         int width = color.getWidth(0);
         int height = color.getHeight(0);
         int barHeight = Math.min((height + 1) / 2, Math.round(height * 0.5F * progress));
